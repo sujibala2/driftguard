@@ -1,0 +1,21 @@
+name: DriftGuard live simulation
+on:
+  workflow_dispatch:
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m driftguard.snapshot
+      - name: Run simulation
+        run: python -m driftguard.simulate --speed 2 | tee sim.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulation-output
+          path: |
+            sim.txt
+            out/sim/

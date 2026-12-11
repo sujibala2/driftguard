@@ -1,0 +1,34 @@
+name: DriftGuard watch
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+concurrency:
+  group: driftguard-watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Score new releases
+        run: python -m driftguard.watch --once --watchlist config/watchlist.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+      - name: Save state and alert log
+        run: |
+          git config user.name "driftguard-bot"
+          git config user.email "driftguard-bot@users.noreply.github.com"
+          git add state/state.json out/alerts.log 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "driftguard: update state [skip ci]" && git push)

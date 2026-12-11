@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DriftGuard Dashboard</title><style>
+:root{--bg:#f6f7f9;--fg:#1c2330;--card:#fff;--line:#dde1e7;--mut:#667085;
+--c0:#2e7d5b;--c1:#2f6fb5;--c2:#b7791f;--c3:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--fg:#e6e9ef;--card:#1a212b;--line:#2b3441;--mut:#9aa4b2}}
+body{font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:24px;max-width:1100px;margin:auto}
+h1{margin:0}h2{margin-top:32px}.muted,small{color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat{font-size:28px;font-weight:700}
+.badge{color:#fff;padding:2px 8px;border-radius:10px;font-size:12px}
+.c0{background:var(--c0)}.c1{background:var(--c1)}.c2{background:var(--c2)}.c3{background:var(--c3)}
+.bar{display:flex;border-radius:8px;overflow:hidden;color:#fff;font-size:13px}
+.seg{padding:8px 4px;text-align:center;white-space:nowrap;overflow:hidden}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:14px}
+td,th{border:1px solid var(--line);padding:6px 8px;text-align:left}
+.action{border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.note{border-left:4px solid var(--c2);padding:8px 12px;background:var(--card)}
+</style></head><body>
+<h1>DriftGuard</h1>
+<p class="muted">Read-only report of release drift scoring. Package: axios. Prototype, about 40% complete.</p>
+
+<div class="grid">
+<div class="card"><div class="muted">Releases in database</div><div class="stat">148</div></div>
+<div class="card"><div class="muted">Releases scored</div><div class="stat">138</div></div>
+<div class="card"><div class="muted">Alerts to a human (Tier 2+)</div><div class="stat">0</div></div>
+<div class="card"><div class="muted">Single-signal baseline flags</div><div class="stat">43</div></div>
+</div>
+
+<h2>Tier distribution on real axios history</h2>
+<div class="bar"><div class="seg c0" style="width:62.3%">clean 86</div><div class="seg c1" style="width:37.7%">TIER 1 52</div></div>
+
+<h2>Controlled test scenarios</h2>
+<p class="note">These releases are <b>simulated</b> and appended to real history to show the tier logic. They are not real attacks.</p>
+<div class="grid"><div class="card"><h3>A: Normal CI release <small>(simulated)</small></h3><p>Score <b>0</b> <span class="badge c0">clean</span></p><p class='muted'>No signals triggered. Matches this package's normal behavior.</p><p class="action"><b>Action:</b> No action needed.</p></div><div class="card"><h3>D: Two new dependencies only <small>(simulated)</small></h3><p>Score <b>10</b> <span class="badge c1">TIER 1</span></p><ul><li><b>+10 Dependency jump</b>: 2 new dependencies.</li></ul><p class="action"><b>Action:</b> Log only. No alert is sent.</p></div><div class="card"><h3>B: Unknown account publishes manually <small>(simulated)</small></h3><p>Score <b>55</b> <span class="badge c2">TIER 2</span></p><ul><li><b>+25 New publisher</b>: &#x27;new-account&#x27; has never published this package before.</li><li><b>+30 CI/CD bypass</b>: Recent releases came from the pipeline; this one came from an account.</li></ul><p class="action"><b>Action:</b> ALERT a human: hold the update, pin to last known-good version, notify security team.</p></div><div class="card"><h3>C: Full hijack pattern <small>(simulated)</small></h3><p>Score <b>135</b> <span class="badge c3">TIER 3</span></p><ul><li><b>+25 New publisher</b>: &#x27;new-account&#x27; has never published this package before.</li><li><b>+30 CI/CD bypass</b>: Recent releases came from the pipeline; this one came from an account.</li><li><b>+25 Provenance missing</b>: Earlier releases had build provenance; this one does not.</li><li><b>+35 Install script added</b>: Package never ran install-time scripts before.</li><li><b>+10 Dependency jump</b>: 2 new dependencies.</li><li><b>+10 Unusual publish hour</b>: 03:00 UTC is outside the usual hours.</li></ul><p class="action"><b>Action:</b> Proposed: block in CI/CD and open a rollback PR. A human must approve; nothing is merged automatically.</p></div></div>
+
+<h2>Highest-scoring real releases</h2>
+<table><tr><th>Version</th><th>Date</th><th>Publisher</th><th>Score</th><th>Tier</th><th>Triggered signals</th></tr><tr><td>0.21.2</td><td>2021-09-04</td><td>jasonsaayman</td><td>35</td><td><span class="badge c1">TIER 1</span></td><td>+25 New publisher; +10 Unusual publish hour</td></tr><tr><td>1.13.4</td><td>2026-01-27</td><td>GitHub Actions</td><td>25</td><td><span class="badge c1">TIER 1</span></td><td>+25 New publisher</td></tr><tr><td>0.30.0</td><td>2025-03-26</td><td>jasonsaayman</td><td>25</td><td><span class="badge c1">TIER 1</span></td><td>+25 Provenance missing</td></tr><tr><td>0.29.0</td><td>2024-11-21</td><td>jasonsaayman</td><td>25</td><td><span class="badge c1">TIER 1</span></td><td>+25 Provenance missing</td></tr><tr><td>0.18.0</td><td>2018-02-19</td><td>emilyemorehouse</td><td>25</td><td><span class="badge c1">TIER 1</span></td><td>+25 New publisher</td></tr><tr><td>0.11.0</td><td>2016-04-27</td><td>nickuraltsev</td><td>25</td><td><span class="badge c1">TIER 1</span></td><td>+25 New publisher</td></tr><tr><td>1.13.6</td><td>2026-02-27</td><td>GitHub Actions</td><td>20</td><td><span class="badge c1">TIER 1</span></td><td>+10 Publisher differs from usual; +10 Unusual publish hour</td></tr><tr><td>1.13.5</td><td>2026-02-08</td><td>GitHub Actions</td><td>20</td><td><span class="badge c1">TIER 1</span></td><td>+10 Publisher differs from usual; +10 Unusual publish hour</td></tr><tr><td>0.21.4</td><td>2021-09-06</td><td>jasonsaayman</td><td>20</td><td><span class="badge c1">TIER 1</span></td><td>+10 Publisher differs from usual; +10 Unusual publish hour</td></tr><tr><td>0.19.0</td><td>2019-05-30</td><td>emilyemorehouse</td><td>20</td><td><span class="badge c1">TIER 1</span></td><td>+10 Publisher differs from usual; +10 Unusual publish hour</td></tr></table>
+
+<h2>Signal weights (initial values, to be tuned in backtesting)</h2>
+<table><tr><th>Signal</th><th>Weight</th></tr>
+<tr><td>Install script newly added</td><td>35</td></tr>
+<tr><td>CI/CD bypass</td><td>30</td></tr>
+<tr><td>New publisher</td><td>25</td></tr>
+<tr><td>Provenance missing</td><td>25</td></tr>
+<tr><td>Publisher differs from usual</td><td>10</td></tr>
+<tr><td>Dependency jump</td><td>10</td></tr>
+<tr><td>Unusual publish hour</td><td>10</td></tr></table>
+<p class="muted">Tier 1: score 1-39 (log only). Tier 2: 40-69 (alert). Tier 3: 70+ (block and rollback proposal, human approval required).</p>
+</body></html>

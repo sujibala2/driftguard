@@ -1,0 +1,20 @@
+name: DriftGuard gate
+on:
+  pull_request:
+    paths:
+      - "demo-app/package.json"
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Check changed dependencies
+        run: python -m driftguard.gate demo-app/package.json --base origin/${{ github.base_ref }}

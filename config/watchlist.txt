@@ -1,0 +1,10 @@
+axios
+chalk
+debug
+@ctrl/tinycolor
+lodash
+express
+commander
+uuid
+dotenv
+ws

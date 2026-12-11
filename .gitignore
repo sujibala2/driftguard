@@ -1,3 +1,5 @@
 venv/
 driftguard.db
 __pycache__/
+out/sim/
+data/snapshot/
