@@ -13,6 +13,8 @@ jobs:
       - run: python -m driftguard.snapshot
       - name: Run simulation
         run: python -m driftguard.simulate --speed 2 | tee sim.txt
+      - name: Build report
+        run: python -m driftguard.report --logs out/sim/alerts.log --patches out/sim/rollback --out out/sim/report.html
       - uses: actions/upload-artifact@v4
         with:
           name: simulation-output

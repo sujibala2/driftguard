@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DriftGuard report</title><style>
+:root{--bg:#f6f7f9;--fg:#1c2330;--card:#fff;--line:#dde1e7;--mut:#667085}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--fg:#e6e9ef;--card:#1a212b;--line:#2b3441;--mut:#9aa4b2}}
+body{font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--fg);max-width:1050px;margin:auto;padding:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.stat{font-size:28px;font-weight:700}.b{color:#fff;padding:2px 8px;border-radius:10px;font-size:12px}.mut{color:var(--mut)}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:14px}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left}
+pre{background:var(--bg);padding:10px;overflow-x:auto;font-size:12px}</style></head><body>
+<h1>DriftGuard report</h1><p class="mut">Alerts and scored releases from the watcher or the live simulation. DriftGuard proposes; a human decides.</p>
+<div class="grid"><div class="card"><div class="mut">Releases logged</div><div class="stat">5</div></div>
+<div class="card"><div class="mut">Clean / Tier 1</div><div class="stat">1 / 1</div></div>
+<div class="card"><div class="mut">Tier 2 alerts</div><div class="stat">2</div></div>
+<div class="card"><div class="mut">Tier 3 proposals</div><div class="stat">1</div></div></div>
+<h2>All scored releases</h2><table><tr><th>Release</th><th>Publisher</th><th>Score</th><th>Tier</th><th>Signals</th></tr><tr><td>axios@9.9.3</td><td>new-account</td><td>110</td><td><span class='b' style='background:#c0392b'>Tier 3</span></td><td>Install script added, New publisher, No matching Git tag, New dependency, Unusual publish hour</td></tr><tr><td>axios@1.14.1</td><td>jasonsaayman</td><td>60</td><td><span class='b' style='background:#b7791f'>Tier 2</span></td><td>No matching Git tag, New dependency, Publisher differs from usual, Unusual publish hour</td></tr><tr><td>@ctrl/tinycolor@4.1.1</td><td>scttcper</td><td>60</td><td><span class='b' style='background:#b7791f'>Tier 2</span></td><td>Install script added, No matching Git tag</td></tr><tr><td>debug@4.4.2</td><td>qix</td><td>25</td><td><span class='b' style='background:#2f6fb5'>Tier 1</span></td><td>No matching Git tag</td></tr><tr><td>axios@1.15.0</td><td>GitHub Actions</td><td>0</td><td><span class='b' style='background:#2e7d5b'>clean</span></td><td>none</td></tr></table>
+<h2>Alerts (Tier 2 and above)</h2><div class='card'><h3>axios@9.9.3 <span class='b' style='background:#c0392b'>Tier 3, score 110</span></h3><p>Published 2026-04-20T03:12:00.000Z by new-account</p><ul><li><b>+35 Install script added</b>: None of the last five releases ran install-time scripts; this one does.</li><li><b>+25 New publisher</b>: &#x27;new-account&#x27; has never published this package before.</li><li><b>+25 No matching Git tag</b>: The last five releases had a matching Git tag; this one has none.</li><li><b>+15 New dependency</b>: evil-a, evil-b not declared by the last five releases.</li><li><b>+10 Unusual publish hour</b>: Hour 03:00 UTC is outside this package&#x27;s usual publishing hours.</li></ul><p><b>Action:</b> HIGH CONFIDENCE. Proposed: block this release in CI/CD and open a rollback PR to the last known-good version. A human must approve; nothing is merged automatically.</p><p><b>Last known-good version:</b> 1.15.0</p><pre>--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   &quot;name&quot;: &quot;demo-app&quot;,
+   &quot;dependencies&quot;: {
+-    &quot;axios&quot;: &quot;9.9.3&quot;,
++    &quot;axios&quot;: &quot;1.15.0&quot;,
+     &quot;@ctrl/tinycolor&quot;: &quot;4.1.1&quot;,
+     &quot;debug&quot;: &quot;4.4.2&quot;
+   }
+</pre></div><div class='card'><h3>axios@1.14.1 <span class='b' style='background:#b7791f'>Tier 2, score 60</span></h3><p>Published 2026-03-31T00:21:58.168Z by jasonsaayman</p><ul><li><b>+25 No matching Git tag</b>: The last five releases had a matching Git tag; this one has none.</li><li><b>+15 New dependency</b>: plain-crypto-js not declared by the last five releases.</li><li><b>+10 Publisher differs from usual</b>: Recent releases were published by &#x27;GitHub Actions&#x27;, not &#x27;jasonsaayman&#x27;.</li><li><b>+10 Unusual publish hour</b>: Hour 00:00 UTC is outside this package&#x27;s usual publishing hours.</li></ul><p><b>Action:</b> ALERT a human. Hold the update, pin to the last known-good version, notify the security team.</p><p><b>Last known-good version:</b> 1.14.0</p></div><div class='card'><h3>@ctrl/tinycolor@4.1.1 <span class='b' style='background:#b7791f'>Tier 2, score 60</span></h3><p>Published 2025-09-15T19:52:46.624Z by scttcper</p><ul><li><b>+35 Install script added</b>: None of the last five releases ran install-time scripts; this one does.</li><li><b>+25 No matching Git tag</b>: The last five releases had a matching Git tag; this one has none.</li></ul><p><b>Action:</b> ALERT a human. Hold the update, pin to the last known-good version, notify the security team.</p><p><b>Last known-good version:</b> 4.1.0</p></div></body></html>
