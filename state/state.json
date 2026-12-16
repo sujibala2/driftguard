@@ -277,9 +277,7 @@
   "first_seen": {
    "16.0.0-alpha.0": 1797335539.134912
   },
-  "pending": [
-   "16.0.0-alpha.0"
-  ],
+  "pending": [],
   "quarantine": [],
   "seen": [
    "0.0.1",
