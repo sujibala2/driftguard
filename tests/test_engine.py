@@ -2,7 +2,8 @@
 import unittest
 from driftguard.engine import (ACTIONS, WEIGHTS, Release, evaluate, last_known_good, tier_of)
 from driftguard.gate import exact
-from driftguard.rollback import pin_text
+from driftguard.rollback import pin_manifest, pin_text
+from driftguard import project
 
 def history(n=12, pub="GitHub Actions", prov=1, tag=1, inst=0, deps=("a", "b")):
     return [Release(f"1.0.{i}", f"2026-01-{i+1:02d}T18:00:00.000Z", pub, inst, prov, list(deps), tag) for i in range(n)]
@@ -57,6 +58,21 @@ class HelperTests(unittest.TestCase):
         new, n = pin_text('{"axios": "^1.14.1", "debug": "4.4.1"}', "axios", "1.14.1", "1.14.0")
         self.assertEqual(n, 1); self.assertIn('"axios": "1.14.0"', new); self.assertIn('"debug": "4.4.1"', new)
         self.assertEqual(pin_text('{"axios": "1.2.0"}', "axios", "1.14.1", "1.14.0")[1], 0)
+    def test_pin_manifest_direct_dependency(self):
+        new, mode = pin_manifest('{\n  "dependencies": {\n    "axios": "^1.14.1"\n  }\n}\n', "axios", "1.14.1", "1.14.0")
+        self.assertEqual(mode, "dependency"); self.assertIn('"axios": "1.14.0"', new); self.assertTrue(new.endswith("\n"))
+
+    def test_pin_manifest_transitive_uses_override_only_if_in_lock(self):
+        text = '{"dependencies": {"a": "1.0.0"}}'
+        self.assertEqual(pin_manifest(text, "plain-crypto-js", "4.2.1", "4.2.0", in_lock=False)[1], None)
+        new, mode = pin_manifest(text, "plain-crypto-js", "4.2.1", "4.2.0", in_lock=True)
+        self.assertEqual(mode, "override"); self.assertIn('"overrides"', new)
+
+    def test_lock_parsing_v3_and_v1(self):
+        v3 = '{"lockfileVersion":3,"packages":{"":{},"node_modules/a":{"version":"1.0.0","resolved":"https://registry.npmjs.org/a/-/a-1.0.0.tgz"},"node_modules/a/node_modules/b":{"version":"2.0.0"},"node_modules/g":{"version":"1.0.0","resolved":"git+https://x/y.git"}}}'
+        self.assertEqual(project.lock_pairs(v3), {("a", "1.0.0"), ("b", "2.0.0")})
+        v1 = '{"lockfileVersion":1,"dependencies":{"a":{"version":"1.0.0","dependencies":{"b":{"version":"2.0.0"}}}}}'
+        self.assertEqual(project.lock_pairs(v1), {("a", "1.0.0"), ("b", "2.0.0")})
 
     def test_exact_version_parsing(self):
         self.assertEqual(exact("^1.14.0"), "1.14.0"); self.assertEqual(exact("1.14.0"), "1.14.0")

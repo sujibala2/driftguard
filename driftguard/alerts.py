@@ -26,7 +26,7 @@ def _webhook(ev):
         return f"failed ({type(e).__name__})"
 
 def emit(ev, out_dir="out", dry_run=True, repo=None, token=None, manifest="demo-app/package.json",
-         rollback_min_tier=3, log=print):
+         rollback_min_tier=3, log=print, lock=None):
     out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     rec = dict(ev, logged_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
     with open(out / "alerts.log", "a", encoding="utf-8") as f:
@@ -51,5 +51,5 @@ def emit(ev, out_dir="out", dry_run=True, repo=None, token=None, manifest="demo-
             result["webhook"] = _webhook(ev)
     if ev["tier"] >= rollback_min_tier:
         result["rollback"] = rollback.propose(ev["pkg"], ev["version"], ev["last_known_good"], manifest,
-                                              out, not live, repo, token, log)
+                                              out, not live, repo, token, log, lock)
     return result

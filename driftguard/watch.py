@@ -1,7 +1,7 @@
 """Watcher: poll the registry, score new releases, re-check pending ones after the tag grace period."""
 import argparse, os, time
 from pathlib import Path
-from . import alerts, registry, store
+from . import alerts, project, registry, store
 from .engine import ACTIONS, MIN_HISTORY, NAMES, evaluate, explain, last_known_good
 
 def process_package(pkg, base, state, now, grace_s, tags_fn, on_event, log=print):
@@ -55,18 +55,37 @@ def run_once(packages, base, state, now, grace_s, tags_fn, on_event, log=print):
 def default_tags(pkg, pack):
     return registry.git_tags(registry.repo_url(pack))
 
+def load_packages(a):
+    pkgs = []
+    wl = Path(a.watchlist)
+    if wl.exists():
+        pkgs += [l.strip() for l in wl.read_text().splitlines() if l.strip() and not l.startswith("#")]
+    if a.project:
+        pkgs += sorted(project.direct_deps(Path(a.project).read_text(encoding="utf-8")))
+    if a.lock and Path(a.lock).exists():
+        pkgs += sorted(project.lock_names(Path(a.lock).read_text(encoding="utf-8")))
+    seen, out = set(), []
+    for p in pkgs:                                   # keep order: watchlist, direct dependencies, then transitive ones
+        if p not in seen:
+            seen.add(p); out.append(p)
+    return out[:a.max_packages]
+
 def main():
     ap = argparse.ArgumentParser(description="DriftGuard watcher")
     ap.add_argument("--watchlist", default="config/watchlist.txt")
+    ap.add_argument("--project", help="package.json of the project to protect (its dependencies are watched)")
+    ap.add_argument("--lock", help="package-lock.json (also watches transitive dependencies)")
+    ap.add_argument("--max-packages", type=int, default=150)
     ap.add_argument("--state", default="state/state.json")
     ap.add_argument("--out", default="out")
     ap.add_argument("--grace", type=int, default=1800, help="seconds to wait before trusting a missing Git tag")
     ap.add_argument("--interval", type=int, default=0, help="poll every N seconds (0 = run once)")
-    ap.add_argument("--manifest", default="demo-app/package.json")
+    ap.add_argument("--manifest", help="package.json to patch for rollback pull requests (default: --project)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--once", action="store_true")
     a = ap.parse_args()
-    pkgs = [l.strip() for l in Path(a.watchlist).read_text().splitlines() if l.strip() and not l.startswith("#")]
+    pkgs = load_packages(a)
+    manifest = a.manifest or a.project or "demo-app/package.json"
     token, repo = os.environ.get("GITHUB_TOKEN"), os.environ.get("GITHUB_REPOSITORY")
     dry = a.dry_run or not (token and repo)
     state = store.load(a.state)
@@ -78,7 +97,7 @@ def main():
                 print(f"  {ev['pkg']}@{ev['version']}: score {ev['score']} so far, waiting for tag check")
             return
         print("\n" + ev["report"])
-        res = alerts.emit(ev, a.out, dry, repo, token, a.manifest)
+        res = alerts.emit(ev, a.out, dry, repo, token, manifest, lock=a.lock)
         if ev["tier"] >= 2: print(f"  -> delivered: {res}")
     while True:
         print(f"[{time.strftime('%H:%M:%S')}] polling {len(pkgs)} packages")

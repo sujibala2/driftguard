@@ -79,10 +79,15 @@ def evaluate(hist, i, grace_active=False, disabled=()):
     return Result(score, tier_of(score), sigs)
 
 def last_known_good(hist, i):
-    """Most recent earlier release that would not itself have raised an alert."""
-    for j in range(i - 1, MIN_HISTORY - 1, -1):
-        if evaluate(hist, j).tier < 2:
-            return hist[j].v
+    """Most recent earlier release that would not itself have raised an alert.
+    Releases of the same major version line are preferred, so a rollback never jumps across a major version."""
+    major = hist[i].v.split(".")[0]
+    for same_line in (True, False):
+        for j in range(i - 1, MIN_HISTORY - 1, -1):
+            if same_line and hist[j].v.split(".")[0] != major:
+                continue
+            if evaluate(hist, j).tier < 2:
+                return hist[j].v
     return hist[i - 1].v if i > 0 else None
 
 def explain(pkg, hist, i, res, lkg=None, note=""):
