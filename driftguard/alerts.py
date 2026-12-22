@@ -1,6 +1,7 @@
 """Alert delivery: log file for every tier, GitHub issue for Tier 2+, rollback proposal for Tier 3,
-and an optional chat webhook (Slack-compatible) when DRIFTGUARD_WEBHOOK_URL is set."""
-import json, os, re, time
+an e-mail to the owner, and an optional chat webhook (Slack-compatible)."""
+import json, os, re, smtplib, time
+from email.message import EmailMessage
 from pathlib import Path
 import requests
 from . import rollback
@@ -21,6 +22,39 @@ def _webhook(ev):
             f"{ev['action']} Last known-good version: {ev['last_known_good']}")
     try:
         requests.post(url, json={"text": text}, timeout=15).raise_for_status()
+        return "sent"
+    except Exception as e:
+        return f"failed ({type(e).__name__})"
+
+def build_email(ev, link=None):
+    """Plain-text e-mail for one alert."""
+    prefix = "TEST ALERT " if ev.get("test") else ""
+    msg = EmailMessage()
+    msg["Subject"] = f"{prefix}[DriftGuard] {TIER_NAMES[ev['tier']]}: {ev['pkg']}@{ev['version']} (score {ev['score']})"
+    sig = "\n".join(f"  +{w:<3}{n}: {why}" for n, w, why in ev["signals"])
+    body = (f"Package   : {ev['pkg']}@{ev['version']}\nPublished : {ev['published']} by {ev['publisher']}\n"
+            f"Score     : {ev['score']} ({TIER_NAMES[ev['tier']]})\n\nTriggered signals:\n{sig}\n\n"
+            f"Recommended action: {ev['action']}\nLast known-good version: {ev['last_known_good']}\n")
+    if link:
+        body += f"\nDetails: {link}\n"
+    body += "\nDriftGuard proposes; a human decides. Nothing is changed automatically.\n"
+    msg.set_content(body)
+    return msg
+
+def _email(ev, link=None):
+    """Send the alert by e-mail when SMTP settings are present (environment variables / GitHub secrets)."""
+    user, pwd, to = (os.environ.get(k) for k in ("DRIFTGUARD_SMTP_USER", "DRIFTGUARD_SMTP_PASSWORD", "DRIFTGUARD_EMAIL_TO"))
+    if not (user and pwd and to):
+        return None
+    host = os.environ.get("DRIFTGUARD_SMTP_HOST") or "smtp.gmail.com"
+    port = int(os.environ.get("DRIFTGUARD_SMTP_PORT") or 587)
+    msg = build_email(ev, link)
+    msg["From"], msg["To"] = os.environ.get("DRIFTGUARD_EMAIL_FROM") or user, to
+    try:
+        with smtplib.SMTP(host, port, timeout=30) as s:
+            s.starttls()
+            s.login(user, pwd)
+            s.send_message(msg)
         return "sent"
     except Exception as e:
         return f"failed ({type(e).__name__})"
@@ -49,6 +83,7 @@ def emit(ev, out_dir="out", dry_run=True, repo=None, token=None, manifest="demo-
                 json={"title": title, "body": body})
             r.raise_for_status(); result["issue"] = r.json().get("html_url")
             result["webhook"] = _webhook(ev)
+            result["email"] = _email(ev, result["issue"])
     if ev["tier"] >= rollback_min_tier:
         result["rollback"] = rollback.propose(ev["pkg"], ev["version"], ev["last_known_good"], manifest,
                                               out, not live, repo, token, log, lock)
