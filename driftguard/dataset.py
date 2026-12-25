@@ -1,4 +1,5 @@
-"""Download the evaluation dataset: full release histories and Git tags of 30 popular npm packages."""
+"""Download the evaluation dataset: full release histories and Git tags of 30 popular npm packages
+plus every package named in data/eval/incidents.json."""
 import argparse, json
 from pathlib import Path
 from . import registry
@@ -8,11 +9,20 @@ PKGS = ["axios", "chalk", "debug", "lodash", "express", "react", "moment", "comm
         "dotenv", "ws", "tslib", "minimist", "chokidar", "ora", "execa", "zod", "nanoid", "@ctrl/tinycolor"]
 OUT = Path(__file__).resolve().parents[1] / "data" / "eval"
 
+def packages():
+    pk = list(PKGS)
+    f = OUT / "incidents.json"
+    if f.exists():
+        for inc in json.loads(f.read_text(encoding="utf-8")):
+            if inc["package"] not in pk:
+                pk.append(inc["package"])
+    return pk
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="comma separated package names (for a quick test)")
     a = ap.parse_args()
-    pkgs = a.only.split(",") if a.only else PKGS
+    pkgs = a.only.split(",") if a.only else packages()
     OUT.mkdir(parents=True, exist_ok=True)
     data, tags = {}, {}
     for n, p in enumerate(pkgs, 1):

@@ -1,22 +1,24 @@
 """Stronger baselines: every signal used alone, 'any signal fires', and a score-threshold sweep of the full system."""
-from collections import Counter
 from . import evaluate as ev
 from .engine import MIN_HISTORY, NAMES, WEIGHTS, evaluate
 
 def collect():
     data, tags = ev.load()
+    inc_specs = ev.load_incidents()
+    bad = ev.bad_versions(inc_specs)
     pk = [p for p in data if len(data[p]["rows"]) <= ev.MAX_VERSIONS]
     clean = []                                   # (signal keys, score, publisher_only_flag) per clean release
     for p in pk:
-        h = ev.releases(p, data, tags)
+        h = ev.releases(p, data, tags, exclude=bad.get(p, ()))
         for i in range(MIN_HISTORY, len(h)):
             r = evaluate(h, i)
             clean.append(({s[0] for s in r.signals}, r.score, ev.publisher_only_flag(h, i)))
     inc = []
-    for lab, p, v, pub, inst, nd in ev.INCIDENTS:
-        h = ev.incident_history(lab, p, v, pub, inst, nd, data, tags)
-        r = evaluate(h, len(h) - 1)
-        inc.append((lab, {s[0] for s in r.signals}, r.score, ev.publisher_only_flag(h, len(h) - 1)))
+    for label, cat, hist, real in ev.incident_releases(data, tags, inc_specs):
+        if hist is None:
+            continue
+        r = evaluate(hist, len(hist) - 1)
+        inc.append((label, {s[0] for s in r.signals}, r.score, ev.publisher_only_flag(hist, len(hist) - 1)))
     return clean, inc
 
 def row(name, det_c, det_i, n, m):
@@ -25,9 +27,11 @@ def row(name, det_c, det_i, n, m):
     return f"  {name:<38} recall {tp}/{m} ({100*tp/m:>5.1f}%)  false alarms {fp:>5} ({100*fp/n:>5.2f}%)  precision {100*prec:>5.1f}%"
 
 def main():
+    import sys
+    ev.STABLE_ONLY = "--stable-only" in sys.argv
     clean, inc = collect()
     n, m = len(clean), len(inc)
-    print(f"Clean releases: {n} | incident releases: {m}\n")
+    print(f"Mode: {'stable only' if ev.STABLE_ONLY else 'all releases'} | clean releases: {n} | incident releases: {m}\n")
     print("Detector (alert when ...)")
     print(row("publisher-only rule", [c[2] for c in clean], [i[3] for i in inc], n, m))
     for k in WEIGHTS:
