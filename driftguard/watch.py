@@ -57,6 +57,8 @@ def default_tags(pkg, pack):
 
 def load_packages(a):
     pkgs = []
+    if a.project and not Path(a.project).exists():
+        raise SystemExit(f"error: {a.project} not found. Run the command from your project folder or give the full path.")
     wl = Path(a.watchlist)
     if wl.exists():
         pkgs += [l.strip() for l in wl.read_text().splitlines() if l.strip() and not l.startswith("#")]
@@ -108,4 +110,4 @@ def main():
         time.sleep(a.interval)
 
 if __name__ == "__main__":
-    main()
+    main()                          
