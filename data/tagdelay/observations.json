@@ -71,6 +71,24 @@
    "tagged": true,
    "tagged_at": 1798534257.374004,
    "version": "15.0.19"
+  },
+  {
+   "first_seen": 1798564734.7688978,
+   "pkg": "@nestjs/core",
+   "prev_check": null,
+   "published": 1798551232.556,
+   "tagged": true,
+   "tagged_at": 1798564734.7688978,
+   "version": "11.2.16"
+  },
+  {
+   "first_seen": 1798564734.7688978,
+   "pkg": "@nestjs/core",
+   "prev_check": null,
+   "published": 1798549570.861,
+   "tagged": true,
+   "tagged_at": 1798564734.7688978,
+   "version": "12.8.0"
   }
  ],
  "pending": {},
@@ -1490,7 +1508,9 @@
    "9.4.0",
    "9.4.1",
    "9.4.2",
-   "9.4.3"
+   "9.4.3",
+   "11.2.16",
+   "12.8.0"
   ],
   "@sveltejs/kit": [
    "0.0.10",
