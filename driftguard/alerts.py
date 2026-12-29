@@ -85,6 +85,9 @@ def emit(ev, out_dir="out", dry_run=True, repo=None, token=None, manifest="demo-
             result["webhook"] = _webhook(ev)
             result["email"] = _email(ev, result["issue"])
     if ev["tier"] >= rollback_min_tier:
-        result["rollback"] = rollback.propose(ev["pkg"], ev["version"], ev["last_known_good"], manifest,
-                                              out, not live, repo, token, log, lock)
+        try:
+            result["rollback"] = rollback.propose(ev["pkg"], ev["version"], ev["last_known_good"], manifest,
+                                                  out, not live, repo, token, log, lock)
+        except Exception as e:                # for example the rollback branch already exists; the alert itself was delivered
+            result["rollback"] = {"status": f"failed ({type(e).__name__})"}
     return result

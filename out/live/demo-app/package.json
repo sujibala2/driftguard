@@ -1,0 +1,8 @@
+{
+  "name": "demo-app",
+  "dependencies": {
+    "axios": "9.9.3",
+    "@ctrl/tinycolor": "4.1.1",
+    "debug": "4.4.2"
+  }
+}

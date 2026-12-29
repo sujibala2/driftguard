@@ -4,6 +4,11 @@ from pathlib import Path
 from . import alerts, project, registry, store
 from .engine import ACTIONS, MIN_HISTORY, NAMES, evaluate, explain, last_known_good
 
+def should_deliver(ev, kind):
+    """An alert is delivered once, when it is raised. A later 'final' result for a release that was already
+    alerted (Tier 2 or higher) must not be delivered again, or issues, e-mails and rollback PRs would be duplicated."""
+    return kind == "alert" or (kind == "final" and ev["tier"] < 2)
+
 def process_package(pkg, base, state, now, grace_s, tags_fn, on_event, log=print):
     pack = registry.fetch_packument(pkg, base)
     ps = state.setdefault(pkg, {"seen": [], "first_seen": {}, "pending": [], "alerted": {}, "quarantine": []})
@@ -34,10 +39,10 @@ def process_package(pkg, base, state, now, grace_s, tags_fn, on_event, log=print
               "signals": [(NAMES[k], w, why) for k, w, why in res.signals],
               "report": explain(pkg, hist, i, res, lkg, "  (tag check deferred: grace period)" if grace else "")}
         if res.tier > ps["alerted"].get(v, 0) and res.tier >= 2:
+            on_event(ev, "alert")              # if delivery raises, the release stays pending and is retried
             ps["alerted"][v] = res.tier
             if v not in ps["quarantine"]:
                 ps["quarantine"].append(v)     # flagged releases never pollute the baseline
-            on_event(ev, "alert")
         elif not grace:
             on_event(ev, "final")
         else:
@@ -99,6 +104,8 @@ def main():
                 print(f"  {ev['pkg']}@{ev['version']}: score {ev['score']} so far, waiting for tag check")
             return
         print("\n" + ev["report"])
+        if not should_deliver(ev, kind):
+            return
         res = alerts.emit(ev, a.out, dry, repo, token, manifest, lock=a.lock)
         if ev["tier"] >= 2: print(f"  -> delivered: {res}")
     while True:
@@ -110,4 +117,4 @@ def main():
         time.sleep(a.interval)
 
 if __name__ == "__main__":
-    main()                          
+    main()                         
