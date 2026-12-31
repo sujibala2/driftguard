@@ -170,6 +170,24 @@
    "tagged": true,
    "tagged_at": 1798728946.476323,
    "version": "3.7.1"
+  },
+  {
+   "first_seen": 1798752346.4966972,
+   "pkg": "astro",
+   "prev_check": null,
+   "published": 1798731980.862,
+   "tagged": true,
+   "tagged_at": 1798752346.4966972,
+   "version": "7.5.6"
+  },
+  {
+   "first_seen": 1798752346.4966972,
+   "pkg": "astro",
+   "prev_check": null,
+   "published": 1798740508.869,
+   "tagged": true,
+   "tagged_at": 1798752346.4966972,
+   "version": "7.5.7"
   }
  ],
  "pending": {},
@@ -2727,7 +2745,9 @@
    "7.5.2",
    "7.5.3",
    "7.5.4",
-   "7.5.5"
+   "7.5.5",
+   "7.5.6",
+   "7.5.7"
   ],
   "axios": [
    "0.1.0",
